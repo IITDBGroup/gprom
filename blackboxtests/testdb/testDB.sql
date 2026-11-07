@@ -368,95 +368,95 @@ CREATE TABLE taxi_trips (
 -------------------------------------------------------------------------------
 
 CREATE TABLE part (
-	p_partkey 	INT8,
-	p_name		VARCHAR(55),
-	p_mfgr		VARCHAR(25),
-	p_brand		VARCHAR(10),
-	p_type		VARCHAR(25),
-	p_size		INT8,
-	p_container	VARCHAR(10),
-	p_retailprice	FLOAT8,
-	p_comment	VARCHAR(23),
+	p_partkey 	INT8 NOT NULL,
+	p_name		VARCHAR(55) NOT NULL,
+	p_mfgr		VARCHAR(25) NOT NULL,
+	p_brand		VARCHAR(10) NOT NULL,
+	p_type		VARCHAR(25) NOT NULL,
+	p_size		INT8 NOT NULL,
+	p_container	VARCHAR(10) NOT NULL,
+	p_retailprice	FLOAT8 NOT NULL,
+	p_comment	VARCHAR(23) NOT NULL,
 	PRIMARY KEY (p_partkey)
 );
 
 CREATE TABLE supplier (
-	s_suppkey	INT8,
-	s_name		VARCHAR(25),
-	s_address	VARCHAR(40),
-	s_nationkey	INT8,
-	s_phone		VARCHAR(15),
-	s_acctbal	FLOAT8,
-	s_comment	VARCHAR(101),
+	s_suppkey	INT8 NOT NULL,
+	s_name		VARCHAR(25) NOT NULL,
+	s_address	VARCHAR(40) NOT NULL,
+	s_nationkey	INT8 NOT NULL,
+	s_phone		VARCHAR(15) NOT NULL,
+	s_acctbal	FLOAT8 NOT NULL,
+	s_comment	VARCHAR(101) NOT NULL,
 	PRIMARY KEY (s_suppkey)
 );
 
 CREATE TABLE partsupp (
-	ps_partkey	INT8,
-	ps_suppkey	INT8,
-	ps_availqty	INT8,
-	ps_supplycost	FLOAT8,
-	ps_comment	VARCHAR(199),
+	ps_partkey	INT8 NOT NULL,
+	ps_suppkey	INT8 NOT NULL,
+	ps_availqty	INT8 NOT NULL,
+	ps_supplycost	FLOAT8 NOT NULL,
+	ps_comment	VARCHAR(199) NOT NULL,
 	PRIMARY KEY (ps_partkey, ps_suppkey)
 );
 
 CREATE TABLE customer (
-	c_custkey	INT8,
-	c_name		VARCHAR(25),
-	c_address	VARCHAR(40),
-	c_nationkey	INT8,
-	c_phone		VARCHAR(15),
-	c_acctbal	FLOAT8,
-	c_mktsegment	VARCHAR(10),
-	c_comment	VARCHAR(117),
+	c_custkey	INT8 NOT NULL,
+	c_name		VARCHAR(25) NOT NULL,
+	c_address	VARCHAR(40) NOT NULL,
+	c_nationkey	INT8 NOT NULL,
+	c_phone		VARCHAR(15) NOT NULL,
+	c_acctbal	FLOAT8 NOT NULL,
+	c_mktsegment	VARCHAR(10) NOT NULL,
+	c_comment	VARCHAR(117) NOT NULL,
 	PRIMARY KEY (c_custkey)
 );
 
 CREATE TABLE orders (
-	o_orderkey	INT8,
-	o_custkey	INT8,
-	o_orderstatus	VARCHAR(1),
-	o_totalprice	FLOAT8,
-	o_orderdate	DATE,
-	o_orderpriority	VARCHAR(15),
-	o_clerk		VARCHAR(15),
-	o_shippriority	INT8,
-	o_comment	VARCHAR(79),
+	o_orderkey	INT8 NOT NULL,
+	o_custkey	INT8 NOT NULL,
+	o_orderstatus	VARCHAR(1) NOT NULL,
+	o_totalprice	FLOAT8 NOT NULL,
+	o_orderdate	DATE NOT NULL,
+	o_orderpriority	VARCHAR(15) NOT NULL,
+	o_clerk		VARCHAR(15) NOT NULL,
+	o_shippriority	INT8 NOT NULL,
+	o_comment	VARCHAR(79) NOT NULL,
 	PRIMARY KEY (o_orderkey)
 );
 
 CREATE TABLE lineitem (
-	l_orderkey	INT8,
-	l_partkey	INT8,
-	l_suppkey	INT8,
-	l_linenumber	INT8,
-	l_quantity	INT8,
-	l_extendedprice	FLOAT8,
-	l_discount	FLOAT8,
-	l_tax		FLOAT8,
-	l_returnflag	VARCHAR(1),
-	l_linestatus	VARCHAR(1),
-	l_shipdate	DATE,
-	l_commitdate	DATE,
-	l_receiptdate	DATE,
-	l_shipinstruct	VARCHAR(25),
-	l_shipmode	VARCHAR(10),
-	l_comment	VARCHAR(44),
+	l_orderkey	INT8 NOT NULL,
+	l_partkey	INT8 NOT NULL,
+	l_suppkey	INT8 NOT NULL,
+	l_linenumber	INT8 NOT NULL,
+	l_quantity	INT8 NOT NULL,
+	l_extendedprice	FLOAT8 NOT NULL,
+	l_discount	FLOAT8 NOT NULL,
+	l_tax		FLOAT8 NOT NULL,
+	l_returnflag	VARCHAR(1) NOT NULL,
+	l_linestatus	VARCHAR(1) NOT NULL,
+	l_shipdate	DATE NOT NULL,
+	l_commitdate	DATE NOT NULL,
+	l_receiptdate	DATE NOT NULL,
+	l_shipinstruct	VARCHAR(25) NOT NULL,
+	l_shipmode	VARCHAR(10) NOT NULL,
+	l_comment	VARCHAR(44) NOT NULL,
 	PRIMARY KEY (l_orderkey, l_linenumber)
 );
 
 CREATE TABLE nation (
-	n_nationkey	INT8,
-	n_name		VARCHAR(25),
-	n_regionkey	INT8,
-	n_comment	VARCHAR(152),
+	n_nationkey	INT8 NOT NULL,
+	n_name		VARCHAR(25) NOT NULL,
+	n_regionkey	INT8 NOT NULL,
+	n_comment	VARCHAR(152) NOT NULL,
 	PRIMARY KEY (n_nationkey)
 );
 
 CREATE TABLE region (
-	r_regionkey	INT8,
-	r_name		VARCHAR(25),
-	r_comment	VARCHAR(152),
+	r_regionkey	INT8 NOT NULL,
+	r_name		VARCHAR(25) NOT NULL,
+	r_comment	VARCHAR(152) NOT NULL,
 	PRIMARY KEY (r_regionkey)
 );
 
