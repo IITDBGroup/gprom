@@ -1036,9 +1036,8 @@ analyzeJoinCondAttrRefs(List *fromClause, List *parentFroms)
                             }
                         }
                     }
-
 					// we may be inside a nested subquery, if yes, then try again in parent
-					if (LIST_LENGTH(parentFroms) > 0)
+					else if (LIST_LENGTH(parentFroms) > 0)
 					{
 						DEBUG_LOG("Check whether join attribute %s is a correlated attribute.", stringListToString(nameParts));
 						List *newFroms = copyObject(parentFroms);
