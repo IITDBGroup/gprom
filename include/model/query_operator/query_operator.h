@@ -325,6 +325,7 @@ extern char *format_op_prop_value_for_user(QueryOperator *op, char *prop);
 #define COPY_STRING_PROP(from,to,key) (setStringProperty((QueryOperator *) to, key, copyObject(getStringProperty((QueryOperator *) from, key))))
 
 /* children and parents */
+#define NUM_PARENTS(_op) LIST_LENGTH(((QueryOperator *) _op)->parents)
 extern void addChildOperator (QueryOperator *parent, QueryOperator *child);
 extern void addParent (QueryOperator *child, QueryOperator *parent);
 extern void replaceParent(QueryOperator *child, QueryOperator *originalParent, QueryOperator *newParent);
@@ -332,6 +333,8 @@ extern void removeParent (QueryOperator *child, QueryOperator *parent);
 extern void removeChild(QueryOperator *parent, QueryOperator *child);
 extern void disconnectParentChild(QueryOperator *parent, QueryOperator *child);
 extern int getChildPosInParent(QueryOperator *parent, QueryOperator *child);
+extern boolean hasChild(QueryOperator *parent, QueryOperator *child);
+extern boolean hasParent(QueryOperator *child, QueryOperator *parent);
 
 /* attribute functions */
 extern List *getProvenanceAttrs(QueryOperator *op);

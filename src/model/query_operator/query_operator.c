@@ -1387,6 +1387,19 @@ getChildPosInParent(QueryOperator *parent, QueryOperator *child)
     return -1;
 }
 
+boolean
+hasChild(QueryOperator *parent, QueryOperator *child)
+{
+    return searchList(parent->inputs, child);
+}
+
+boolean
+hasParent(QueryOperator *child, QueryOperator *parent)
+{
+    return searchList(child->parents, parent);
+}
+
+
 List *
 getProvenanceAttrs(QueryOperator *op)
 {
