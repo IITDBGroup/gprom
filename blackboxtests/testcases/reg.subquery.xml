@@ -216,6 +216,19 @@ WHERE b &lt; ALL (SELECT x FROM (SELECT sum(c) * 2 AS x, d FROM s GROUP BY d) su
  2 | 1 |
 </entry>
 
+<entry key="q15.query">
+SELECT *
+FROM r
+WHERE 0 = (SELECT count(1) FROM s WHERE r.a &gt; s.c);
+</entry>
+<entry key="q15.result">
+ a | b |
+--------
+ 1 | 1 |
+ 1 | 2 |
+</entry>
+
+
 
 
 </properties>

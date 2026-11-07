@@ -4,7 +4,7 @@
 <comment>General settings for Datalog test cases</comment>
 
 <entry key="q1.query">
-  SELECT sum(A) OVER () AS x, a, b FROM r;
+  SELECT (sum(A) OVER ())::int AS x, a, b FROM r;
 </entry>
 <entry key="q1.result">
  x | a | b |
@@ -16,7 +16,7 @@
 </entry>
 
 <entry key="q2.query">
-  SELECT sum(r1.A) OVER () AS y, r2.a from R r1, r r2 WHERE r1.a = r2.a;
+  SELECT (sum(r1.A) OVER ())::int AS y, r2.a from R r1, r r2 WHERE r1.a = r2.a;
 </entry>
 <entry key="q2.result">
  y  | a  |
@@ -32,7 +32,7 @@
 </entry>
 
 <entry key="q3.query">
-  SELECT sum(A) OVER (PARTITION BY b ORDER BY a) AS x FROM r;
+  SELECT (sum(A) OVER (PARTITION BY b ORDER BY a))::int AS x FROM r;
 </entry>
 <entry key="q3.result">
  x |
@@ -43,10 +43,10 @@
  2 |
 </entry>
 
-<entry key="q3.query">
-  SELECT sum(A + 2) OVER (PARTITION BY b ORDER BY a) + A AS x FROM r;
+<entry key="q4.query">
+  SELECT (sum(A + 2) OVER (PARTITION BY b ORDER BY a))::int + A AS x FROM r;
 </entry>
-<entry key="q3.result">
+<entry key="q4.result">
  x |
 ----
  4 |
@@ -55,10 +55,10 @@
  6 |
 </entry>
 
-<entry key="q4.query">
-  SELECT sum(r1.A + 2) OVER () + r2.a AS y, r2.a from R r1, r r2 WHERE r1.a = r2.a;
+<entry key="q5.query">
+  SELECT (sum(r1.A + 2) OVER ())::int + r2.a AS y, r2.a from R r1, r r2 WHERE r1.a = r2.a;
 </entry>
-<entry key="q4.result">
+<entry key="q5.result">
  y  | a |
 ---------
  29 | 1 |
@@ -71,14 +71,14 @@
  30 | 2 |
 </entry>
 
-<entry key="q5.query">
-  SELECT sum(r1.A + 2) OVER () + r2.a AS y,
+<entry key="q6.query">
+  SELECT (sum(r1.A + 2) OVER ())::int + r2.a AS y,
          r2.a,
-         min(r1.A + r2.A) OVER (PARTITION BY r2.b) AS z
+         (min(r1.A + r2.A) OVER (PARTITION BY r2.b))::int AS z
   FROM R r1, r r2
   WHERE r1.a = r2.a;
 </entry>
-<entry key="q5.result">
+<entry key="q6.result">
  y  | a | z |
 ----+---+---|
  29 | 1 | 2 |
@@ -91,7 +91,7 @@
  30 | 2 | 4 |
 </entry>
 
-<entry key="q6.query">
+<entry key="q7.query">
   SELECT maxa, o.*
   FROM (SELECT r.a,
                max(r.a) OVER (PARTITION BY r.b) AS maxa
@@ -99,7 +99,7 @@
        r o
 WHERE o.a = s.maxa;
 </entry>
-<entry key="q6.result">
+<entry key="q7.result">
  maxa | a | b |
 ------+---+---|
     1 | 1 | 1 |

@@ -44,8 +44,8 @@ WITH rr AS (SELECT a FROM r) SELECT * FROM rr;
 </entry>
 
 <entry key="q3.query">
-WITH x AS (SELECT sum(b) AS mb, a FROM r GROUP BY a),
-     maxx AS (SELECT max(mb) AS maxmb FROM x)
+WITH x AS (SELECT sum(b)::int AS mb, a FROM r GROUP BY a),
+     maxx AS (SELECT max(mb)::int AS maxmb FROM x)
 SELECT *
 FROM x,
      maxx

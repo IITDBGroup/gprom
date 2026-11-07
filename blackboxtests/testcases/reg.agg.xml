@@ -16,7 +16,7 @@ X|
 </entry>
 
 <entry key="q2.query">
-SELECT sum(a) AS x FROM r;
+SELECT sum(a)::int AS x FROM r;
 </entry>
 <entry key="q2.result">
 X|
@@ -36,7 +36,7 @@ X|
 </entry>
 
 <entry key="q4.query">
-SELECT sum(a) AS x, b AS y FROM r GROUP BY b;
+SELECT sum(a)::int AS x, b AS y FROM r GROUP BY b;
 </entry>
 <entry key="q4.result">
 X | Y |
@@ -73,6 +73,12 @@ X | Y |
 ----------+-----------------+-----------------
 1.5|1.8|
 </entry>
+<entry key="q7.result.duckdb">
+X | Y |
+----------+-----------------+-----------------
+1.500000|1.800000|
+</entry>
+
 
 <entry key="q8.query">
 SELECT a AS x, count(b) AS y FROM r GROUP BY a;
@@ -141,7 +147,7 @@ SELECT b*3 as x, (b+a*c)-a as y, d-b as z FROM R,S;
 </entry>
 
 <entry key="q13.query">
-SELECT x+2 as z, x as t, sum(x) as s FROM (SELECT a+b as x, c as y FROM R, S WHERE c &gt; 2) sub GROUP BY x;
+SELECT x+2 as z, x as t, sum(x)::int as s FROM (SELECT a+b as x, c as y FROM R, S WHERE c &gt; 2) sub GROUP BY x;
 </entry>
 <entry key="q13.result">
 Z|T|S|
@@ -159,6 +165,12 @@ X|Y|Z|
 ----------------------------------------
 17.5|45.0|154.0|
 </entry>
+<entry key="q14.result.duckdb">
+X|Y|Z|
+----------------------------------------
+17.500000|45.000000|154.000000|
+</entry>
+
 
 <entry key="q15.query">
 SELECT count(*) AS x FROM (SELECT sum(a), b FROM R GROUP BY b) x;
