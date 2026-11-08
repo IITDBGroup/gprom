@@ -56,8 +56,8 @@ DROP TABLE IF EXISTS vitals;
 -------------------------------------------------------------------------------
 
 CREATE TABLE R (
-	A int,
-	B int
+	A int NOT NULL,
+	B int NOT NULL
 );
 
 INSERT INTO R VALUES (1,1);
@@ -67,8 +67,8 @@ INSERT INTO R VALUES (2,3);
 
 
 CREATE TABLE S (
-	C int,
-	D int
+	C int NOT NULL,
+	D int NOT NULL
 );
 
 INSERT INTO S VALUES (2,2);
