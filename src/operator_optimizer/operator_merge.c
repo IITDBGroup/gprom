@@ -94,10 +94,22 @@ mergeProjection(ProjectionOperator *op)
     {
         Vector *opRefCount;
         Vector *childRefCount;
+        boolean multipleParents = FALSE;
 
         // get next parent
         child = parent;
         parent = (ProjectionOperator *) popHeadOfListP(stack);
+        multipleParents = NUM_PARENTS(child) > 1;
+
+        INFO_SINGLE_OP_LOG("merge projection", parent);
+        INFO_SINGLE_OP_LOG("with child", child);
+
+		// currently do not support child with multiple parents
+        if (multipleParents)
+        {
+            INFO_LOG("child has multiple parents %s", multipleParents ? "TRUE": "FALSE");
+            break;
+        }
 
         ASSERT(isA(parent,ProjectionOperator) && isA(child, ProjectionOperator));
 
@@ -109,6 +121,11 @@ mergeProjection(ProjectionOperator *op)
 		// if merging this projections would blow up expression size, then don't do it unless -Omerge_unsafe_proj has been set
         if (!isMergeSafe(opRefCount, childRefCount) && !opt_optimization_merge_unsafe_proj)
             break;
+
+        FOREACH(QueryOperator, el, child->op.inputs)
+        {
+            ASSERT(hasParent(el, (QueryOperator *) child));
+        }
 
         // combine expressions and link child's children to root
         state->op = child;
@@ -129,14 +146,43 @@ mergeProjection(ProjectionOperator *op)
             if(GET_BOOL_STRING_PROP(child, PROP_PROJ_PROV_ATTR_DUP) == TRUE)
                 SET_BOOL_STRING_PROP((QueryOperator *)parent, PROP_PROJ_PROV_ATTR_DUP);
         }
-        parent->op.inputs = child->op.inputs;
-        FOREACH(QueryOperator, el, parent->op.inputs)
-            el->parents = replaceNode(el->parents, child, parent);
+        // parent gets childs inputs
+        parent->op.inputs = copyList(child->op.inputs);
 
-        // clean up child
-        child->projExprs = NULL;
-        child->op.inputs = NULL;
-//        deepFree(child);
+        // if child has other parents, we just add parent to grandchildren parents lists, otherwise we replace
+        /* if(multipleParents) */
+        /* { */
+        /*     FOREACH(QueryOperator, el, parent->op.inputs) */
+        /*     { */
+        /*         addParent(el, (QueryOperator *) parent); */
+        /*     } */
+        /* } */
+        /* else */
+        /* { */
+        FOREACH(QueryOperator, el, parent->op.inputs)
+        {
+            int nump = NUM_PARENTS(el);
+            ASSERT(hasParent(el, (QueryOperator *) child));
+            el->parents = replaceNode(el->parents, child, parent);
+            ASSERT(nump == NUM_PARENTS(el));
+            ASSERT(hasParent(el, (QueryOperator *) parent));
+            INFO_SINGLE_OP_LOG("replaced parent of ", el);
+        }
+        /* } */
+
+        // if child has more than one parent, then we need to keep the child and
+        // remove parent operator from its parents list
+        /* if(multipleParents) */
+        /* { */
+        /*     removeParent((QueryOperator *) child, */
+        /*                  (QueryOperator *) parent); */
+        /* } */
+        /* // clean up child */
+        /* else */
+        /* { */
+            child->projExprs = NULL;
+            child->op.inputs = NULL;
+        /* } */
 
         if (isRewriteOptionActivated(OPTION_AGGRESSIVE_MODEL_CHECKING))
             ASSERT(checkModel((QueryOperator *) parent));

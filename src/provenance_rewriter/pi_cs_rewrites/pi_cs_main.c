@@ -1038,7 +1038,7 @@ rewritePI_CSAggregation (AggregationOperator *op, PICSRewriteState *state)
         QueryOperator *child = OP_LCHILD(op);
         if(!HAS_STRING_PROP(child, PROP_STORE_NOT_NULL))
         {
-            computeNotNullProp(child);
+            computeNotNullProp(child, TRUE);
         }
         ASSERT(HAS_STRING_PROP(child, PROP_STORE_NOT_NULL));
         Set *notNullAttr = (Set *) getStringProperty(child, PROP_STORE_NOT_NULL);

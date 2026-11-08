@@ -51,6 +51,12 @@ QueryOperator *
 neumanning(QueryOperator *op)
 {
     List *correlated = NIL;
+
+    // determine NOT NULL attributes to be used to reduce IS NOT DISTNCT FROM to = where possible
+    computeNotNullProp(op, TRUE);
+    // use key properties to omit DISTINCT on bindings where possible
+    computeKeyProp(op);
+
     return neumanningInternal(op, correlated);
 }
 
@@ -313,7 +319,7 @@ neumannPushdownProjection(NestingOperator *op, ProjectionOperator *c)
 
     LOG_PRE_PUSH(op,c);
 
-    // just switch selection with nesting operator
+    // just switch operator with nesting operator
     pushOperatorThroughUnary(op, (QueryOperator *) c);
 
     c->projExprs = CONCAT_LISTS(newProjs,c->projExprs);
@@ -331,6 +337,8 @@ neumannPushdownProjection(NestingOperator *op, ProjectionOperator *c)
     return (QueryOperator *) c;
 }
 
+
+
 static QueryOperator *
 neumannPushdownAggregation(NestingOperator *op, AggregationOperator *c)
 {
@@ -345,7 +353,8 @@ neumannPushdownAggregation(NestingOperator *op, AggregationOperator *c)
     boolean hasAgg = LIST_LENGTH(c->aggrs) > 0;
     LOG_PRE_PUSH(op,c);
 
-    // just switch selection with nesting operator
+
+    // just switch operator with nesting operator
     pushOperatorThroughUnary(op, (QueryOperator *) c);
 
     // add D's attributes as group-by attributes
@@ -366,11 +375,34 @@ neumannPushdownAggregation(NestingOperator *op, AggregationOperator *c)
         List *dnames = getQueryOperatorAttrNames(D);
         List *aggNames = aggOpGetAggAttrNames(c);
         List *rhsDnames = rhsDattrNames(D);
-        Node *newCond = createEqualityJoinCond((QueryOperator *) D,
-                                               (QueryOperator *) c,
-                                               dnames,
-                                               dnames,
-                                               TRUE); // TODO if not nullable use equality instead
+        Node *newCond;
+        boolean nullsEqual = TRUE;
+
+        // determine whether all join attributes are non-nullable and if yes, we
+        // use equality join instead of IS NOT DISTINCT FROM
+        // TODO could have equality on not null attributes and IS NOT DISTINCT FROM on the remaining ones
+        computeNotNullProp((QueryOperator *) D, FALSE);
+        computeNotNullProp((QueryOperator *) c, FALSE);
+
+        /* Set *leftNotNull = (Set *) GET_STRING_PROP(D, PROP_STORE_NOT_NULL); */
+        /* Set *rightNotNull = (Set *) GET_STRING_PROP(c, PROP_STORE_NOT_NULL); */
+        /* Set *dnameSet = makeStrSetFromList(dnames); */
+
+        // are all attributes of D non-nullable
+        nullsEqual = !allAttrsNotNull(D);
+
+        /* if(containsSet(leftNotNull, dnameSet) */
+        /*    && containsSet(rightNotNull, dnameSet)) */
+        /* { */
+        /*     nullsEqual = FALSE; */
+        /* } */
+
+        // join condition
+        newCond = createEqualityJoinCond((QueryOperator *) D,
+                                         (QueryOperator *) c,
+                                         dnames,
+                                         dnames,
+                                         nullsEqual);
         List *newAttrNames;
 
         newAttrNames = deepCopyStringList(dnames);
@@ -705,12 +737,29 @@ bindingTransform(NestingOperator *op)
     QueryOperator *left = OP_LCHILD(op);
     QueryOperator *right = OP_RCHILD(op);
     QueryOperator *join;
+    QueryOperator *D;
     char *nestid = strdup(getNestingOperatorId(op));
+    boolean needDupRem = TRUE;
 
     // if there are no correlations, then do not do binding transform
     if(EMPTY_SET(correlated))
     {
         return (QueryOperator *) op;
+    }
+
+    // if the left input has a key that is contained in the set of correlated
+    // attributes, then D is guaranteed to not contain any duplicates and we can
+    // avoid adding a duplicate removal operator.
+    if(HAS_STRING_PROP(left, PROP_STORE_LIST_KEY))
+    {
+        List *keys = (List *) GET_STRING_PROP(left, PROP_STORE_LIST_KEY);
+        FOREACH(Set,k,keys)
+        {
+            if (containsSet(k, correlated))
+            {
+                needDupRem = FALSE;
+            }
+        }
     }
 
     // sort correlated attribute names from the LHS
@@ -747,18 +796,36 @@ bindingTransform(NestingOperator *op)
     removeParent(left, (QueryOperator *) op);
 
     // add duplicate removal operator to create unique bindings for correlated attributes D
-    DuplicateRemoval *D = createDuplicateRemovalOp(NULL,
-                                                   (QueryOperator*)proj,
-                                                   singleton(op),
-                                                   NIL);
-    ((QueryOperator*)proj)->parents = singleton(D);
+    if(needDupRem)
+    {
+        DuplicateRemoval *duprem = createDuplicateRemovalOp(NULL,
+                                                            (QueryOperator*)proj,
+                                                            singleton(op),
+                                                            NIL);
+        ((QueryOperator*)proj)->parents = singleton(duprem);
+        D = (QueryOperator *) duprem;
+    }
+    else
+    {
+        D = (QueryOperator *) proj;
+    }
 
     // nesting operator now should have D and the original right input of nesting operator op as children
     op->op.inputs = LIST_MAKE(D,right);
     // adjust nesting operator's schema from original LHS to D
     List *nestingAttrs = sublist(copyList(op->op.schema->attrDefs), getNumAttrs(left), -1);
-    op->op.schema->attrDefs = CONCAT_LISTS(copyList(D->op.schema->attrDefs), nestingAttrs);
+    op->op.schema->attrDefs = CONCAT_LISTS(copyList(D->schema->attrDefs), nestingAttrs);
     INFO_OP_LOG("replaced left input with D: ", op);
+
+    // remove not null property and adjust
+    removeProp((QueryOperator *) op, PROP_STORE_NOT_NULL);
+    computeNotNullProp((QueryOperator *) op, FALSE);
+
+    // if D has no nullable attributes, we are good
+    Set *setNewDnames = makeStrSetFromList(D_newnames);
+    boolean allNotNull = containsSet(setNewDnames,
+                                     (Set *) GET_STRING_PROP(D, PROP_STORE_NOT_NULL));
+
 
     // create join between original left input of nesting operator and the nesting operator itself
     // join condition is D = renamed(D)
@@ -766,7 +833,7 @@ bindingTransform(NestingOperator *op)
                                         (QueryOperator *) op,
                                         D_attrs,
                                         D_newnames,
-                                        TRUE); // TODO check whether all these attributes are not nullable and use equality if this is the case.
+                                        !allNotNull); // TODO check whether all these attributes are not nullable and use equality if this is the case.
     join = (QueryOperator *) createJoinOp(JOIN_INNER, cond, LIST_MAKE(left, op), NIL, NIL);
 
     /* join->parents= op->op.parents; */
@@ -782,7 +849,9 @@ bindingTransform(NestingOperator *op)
     switchSubtreeWithExisting((QueryOperator *) op, joinproj);
     op->op.parents = singleton(join);
 
+    computeNotNullProp((QueryOperator *) joinproj, FALSE);
+
     INFO_OP_LOG("Join between original LHS of nesting operator and new nesting operator.", join);
 
-    return (QueryOperator*) join;
+    return (QueryOperator*) joinproj;
 }

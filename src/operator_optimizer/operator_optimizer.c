@@ -281,16 +281,18 @@ mergeAdjacentOperatorInternal(QueryOperator *root)
     // cannot merge operator with child if the child has more than one parent
     if (isA(root, SelectionOperator) && isA(child, SelectionOperator))
     {
-        int numParents = LIST_LENGTH(child->parents);
-        if(numParents == 1)
+        if(NUM_PARENTS(child) == 1)
+        {
             root = (QueryOperator *) mergeSelection((SelectionOperator *) root);
+        }
     }
 
     if (isA(root, ProjectionOperator) && isA(child, ProjectionOperator))
     {
-    	int numParents = LIST_LENGTH(child->parents);
-    	if(numParents == 1)
+    	if(NUM_PARENTS(child) == 1)
+        {
     		root = (QueryOperator *) mergeProjection((ProjectionOperator *) root);
+        }
     }
 
     SET_BOOL_STRING_PROP(root, PROP_STORE_MERGE_DONE);

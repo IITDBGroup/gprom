@@ -1092,16 +1092,16 @@ duckdbDecimalToString(duckdb_vector v, idx_t offset, idx_t length)
     uint64_t *validity = duckdb_vector_get_validity(v);
     uint8_t width = duckdb_decimal_width(typ);
     uint8_t scale = duckdb_decimal_scale(typ);
-    int pow = 1;
+    /* int pow = 1; */
     DEBUG_LOG("decimal internal type: %u (storage type), %u (scale), %u width",
               storagetyp,
               scale,
               width);
 
-    for(int i = 0; i < scale; i++)
-    {
-        pow *= 10;
-    }
+    /* for(int i = 0; i < scale; i++) */
+    /* { */
+    /*     pow *= 10; */
+    /* } */
 
     for (idx_t child_idx = offset; child_idx < offset + length; child_idx++)
     {

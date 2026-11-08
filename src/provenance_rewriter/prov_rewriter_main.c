@@ -202,7 +202,7 @@ rewriteProvenanceComputation(ProvenanceComputation *op)
     // compute properties required for some rewrite methods
     if(op->provType == PROV_PI_CS)
     {
-        computeNotNullProp((QueryOperator *) op);
+        computeNotNullProp((QueryOperator *) op, TRUE);
     }
 
     // apply provenance rewriting if required
