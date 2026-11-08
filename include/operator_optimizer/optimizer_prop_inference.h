@@ -63,7 +63,8 @@ extern void printIcols(QueryOperator *root);
 extern Set *addAttrOfSelectCondToSet(Set *set, Node *expr);
 
 /* not null property */
-extern void computeNotNullProp(QueryOperator *op);
+extern boolean allAttrsNotNull(QueryOperator *op);
+extern void computeNotNullProp(QueryOperator *op, boolean overwrite);
 
 /* help print function */
 extern char *ecToString(List *ec);

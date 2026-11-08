@@ -52,7 +52,7 @@ static void mergeIntervalOr(HashMap *result, HashMap *left, HashMap* right);
 static HashMap *getOrCreateAttrMinMax(HashMap *minmaxes, char *a);
 static boolean exprNotNull(Node *expr, Set *attrNotNull);
 static boolean functionCallNotNull(char *fname, List *args, Set *attrNotNull);
-static Set *computeNotNullPropInternal(QueryOperator *root);
+static Set *computeNotNullPropInternal(QueryOperator *root, boolean overwrite);
 static Set *renameAttrsInSet(List *inAttrs, List *outAttrs, Set *notNull);
 static Set *renameAttrsInSetUsingMap(Set *attrs, HashMap *rename);
 static Set *exprListNotNull(List *exprs, List *attrNames, Set *inNotNull);
@@ -3297,11 +3297,19 @@ printIcolsVisitor (QueryOperator *op, void *context)
     return TRUE;
 }
 
+boolean
+allAttrsNotNull(QueryOperator *op)
+{
+    Set *attrs = makeStrSetFromList(getQueryOperatorAttrNames(op));
+    Set *notnull = (Set *) GET_STRING_PROP(op, PROP_STORE_NOT_NULL);
+    return containsSet(attrs, notnull);
+}
+
 void
-computeNotNullProp(QueryOperator *root)
+computeNotNullProp(QueryOperator *root, boolean overwrite)
 {
 	LOG_PROPERTY_INFERENCE_START("Not null attributes");
-    computeNotNullPropInternal(root);
+    computeNotNullPropInternal(root, overwrite);
     LOG_PROPERTY_INFERENCE("Not null attributes", root);
 }
 
@@ -3312,9 +3320,17 @@ computeNotNullProp(QueryOperator *root)
         } while(0)
 
 static Set *
-computeNotNullPropInternal(QueryOperator *root)
+computeNotNullPropInternal(QueryOperator *root, boolean overwrite)
 {
     Set *notnull = STRSET();
+
+    // if we are not orewriting and the op already has not null then return
+    // existing set of not null attributes
+    if(HAS_STRING_PROP(root, PROP_STORE_NOT_NULL) &&!overwrite)
+    {
+        return (Set *) GET_STRING_PROP(root, PROP_STORE_NOT_NULL);
+    }
+
     switch(LIST_LENGTH(root->inputs))
     {
         // 0-ary operator
@@ -3340,12 +3356,14 @@ computeNotNullPropInternal(QueryOperator *root)
         // unary operator
         case 1:
         {
-            Set *childNotNull = computeNotNullPropInternal(OP_LCHILD(root));
+            Set *childNotNull = computeNotNullPropInternal(OP_LCHILD(root), overwrite);
 
             switch(root->type)
             {
                 case T_SelectionOperator:
                 case T_DuplicateRemoval:
+                case T_LimitOperator:
+                case T_OrderOperator:
                 {
                     notnull =  copyObject(childNotNull);
                     NOT_NULL_SET_AND_RETURN();
@@ -3394,7 +3412,6 @@ computeNotNullPropInternal(QueryOperator *root)
 
                     NOT_NULL_SET_AND_RETURN();
                 }
-                //TODO nesting operator
                 default:
                 {
                     INFO_LOG("Null property inference not supported for operator: %s",
@@ -3408,8 +3425,8 @@ computeNotNullPropInternal(QueryOperator *root)
         // binary operator
         case 2:
         {
-            Set *leftchildNotNull = computeNotNullPropInternal(OP_LCHILD(root));
-            Set *rightchildNotNull = computeNotNullPropInternal(OP_RCHILD(root));
+            Set *leftchildNotNull = computeNotNullPropInternal(OP_LCHILD(root), overwrite);
+            Set *rightchildNotNull = computeNotNullPropInternal(OP_RCHILD(root), overwrite);
 
             switch(root->type)
             {
@@ -3467,6 +3484,31 @@ computeNotNullPropInternal(QueryOperator *root)
                     else
                     {
                         notnull = unionSets(leftchildNotNull, rightRenamedNotNullAttrs);
+                    }
+
+                    NOT_NULL_SET_AND_RETURN();
+                }
+                case T_NestingOperator:
+                {
+                    NestingOperator *n = (NestingOperator *) root;
+                    List *resultAttrNames = getNestingResultAttributeNames(n);
+                    notnull = copyObject(leftchildNotNull);
+
+                    switch(n->nestingType)
+                    {
+                    case NESTQ_EXISTS:
+                        addToSet(notnull, getHeadOfListP(resultAttrNames));
+                    break;
+                    case NESTQ_LATERAL:
+                    case NESTQ_SCALAR:
+                        notnull = unionSets(notnull, copyObject(rightchildNotNull));
+                    break;
+                    case NESTQ_ALL:
+                    case NESTQ_ANY:
+                    break;
+                    default:
+                        INFO_LOG("Nesting type not yet supported: %s", NestingExprTypeToString(n->nestingType));
+                    break;
                     }
 
                     NOT_NULL_SET_AND_RETURN();
