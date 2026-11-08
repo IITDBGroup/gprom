@@ -35,13 +35,13 @@ GProM provides an interactive shell `gprom`, a C library `libgprom`, and a JDBC 
 
 To use **gprom**, the interactive shell of GProM, you will need to have one of the supported backend databases installed. For casual use cases, you can stick to SQLite. However, to fully exploit the features of GProM, you should use Oracle. We also provide several docker containers with gprom preinstalled (see [here](https://github.com/IITDBGroup/gprom/wiki/docker)) When starting gprom, you have to specify connection parameters to the database. For example, using one of the convenience wrapper scripts that ship with GProM, you can connected to a test SQLite database included in the repository by running the following command in the main source folder after installation:
 
-```
+```shell
 gprom -backend sqlite -db ./examples/test.db
 ```
 
 will start the shell connecting to an SQLite database `./examples/test.db`. If GProM is able to connect to the database, then this will spawn a shell like this:
 
-```
+```shell
 GProM Commandline Client
 Please input a SQL command, '\q' to exit the program, or '\h' for help
 ======================================================================
@@ -51,7 +51,7 @@ Oracle SQL - SQLite:./examples/test.db$
 
 In this shell you can enter SQL and utility commands. The shell in turn will show you query results (just like your favorite DB shell). However, the main use of GProM is on-demand capture of provenance for database operations. You can access this functionality through several new SQL language constructs supported by GProM. Importantly, these language constructs behave like queries and, thus, can be used as part of more complex queries. Assume you have a table `R(A,B)`, let us ask our first provenance query.
 
-```
+```shell
 Oracle SQL - SQLite:./examples/test.db$ SELECT * FROM R;
  A | B |
 --------
@@ -68,7 +68,7 @@ Oracle SQL - SQLite:./examples/test.db$ PROVENANCE OF (SELECT A FROM r);
 
 As you can see, `PROVENANCE OF (q)` returns the same answer as query `q`, but adds additional *provenance* attributes. These attributes store for each result row of the query the input row(s) which where used to compute the output row. For example, the query result `(1)` was derived from row `(1,1)` in table `R`. For now let us close the current session using the `\q` utility command:
 
-```
+```shell
 Oracle SQL - SQLite:./examples/test.db$ \q
 ```
 
@@ -78,7 +78,7 @@ Provenance for SQL queries is only one of the features supported by GProM. A ful
 
 The [wiki](https://github.com/IITDBGroup/gprom/wiki/installation) has detailed installation instructions. In a nutshell, GProM can be compiled with support for different database backends and is linked against the C client libraries of these database backends. The installation follows the standard procedure using GNU build tools. Checkout the git repository, install all dependencies and run:
 
-```
+```shell
 ./autogen.sh
 ./configure
 make
